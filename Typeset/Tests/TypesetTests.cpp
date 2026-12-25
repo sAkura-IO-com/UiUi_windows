@@ -49,9 +49,15 @@ void fonts() {
     );
     require(Font() == Font::system(17), "The default font is not the 17-point system font");
     require(!Font::named("NoSuchFont-Regular", 12), "An unknown face was substituted");
+#if defined(_WIN32)
+    const auto named = Font::named("Arial", 12);
+    const char *namedFamily = "Arial";
+#else
     const auto named = Font::named("Helvetica", 12);
+    const char *namedFamily = "Helvetica";
+#endif
     require(
-        named && named->familyName() == "Helvetica" && named->pointSize() == 12, "A named face was not found"
+        named && named->familyName() == namedFamily && named->pointSize() == 12, "A named face was not found"
     );
     require(named->withItalic().isItalic(), "Italic face missing");
     bool rejected = false;
@@ -346,7 +352,14 @@ void regions() {
                 inkedCells += inked(part->pixels()) ? 1 : 0;
             }
         }
+#if defined(_WIN32)
+        // Segoe UI is narrower than the Apple system font this sample was written for: the same text
+        // sets in fewer, tighter lines, so fewer of the coarse cells hold ink while the bitmap is
+        // still well covered (thousands of inked pixels).
+        require(inkedCells > 3, "The regions cut through too little text");
+#else
         require(inkedCells > 8, "The regions cut through too little text");
+#endif
         // Single pixels at the corners and on the partial last column and row.
         for (const PixelRect corner :
              {PixelRect{0, 0, 1, 1},

@@ -23,6 +23,16 @@ cmake --build .build/debug
 ctest --test-dir .build/debug --output-on-failure
 ```
 
+Windows native build (MSVC with the Windows SDK, Ninja, Python 3; IPR's pinned Dawn release is fetched automatically on first configure; see [KitGallery/Windows/README.md](KitGallery/Windows/README.md)):
+
+```
+python script/fetch_ipr.py
+cmake -S . -B .build/win -G Ninja -DCMAKE_BUILD_TYPE=Release -DIPR_WEBGPU=ON -DUIUI_BUILD_TESTS=ON
+cmake --build .build/win
+ctest --test-dir .build/win --output-on-failure
+.build\win\KitGallery.exe
+```
+
 Release build and tests:
 
 ```sh
@@ -78,6 +88,7 @@ spring.update(position, velocity, 100, 1.0 / 60.0);
 - **macOS & iOS**: Open [`KitGallery/Darwin/KitGallery.xcodeproj`](KitGallery/Darwin/KitGallery.xcodeproj), select **KitGallery** (macOS) or **KitGalleryIOS** (iPhone / iPad), and run (**⌘R**). Or build and launch on macOS with `./script/build_and_run.sh`. See [KitGallery/README.md](KitGallery/README.md).
 - **Web (WebGPU & WebGL 2)**: Build, serve, and watch the WebAssembly gallery with `./script/run_web.sh` (or `./script/build_and_run.sh --web`). See [KitGallery/Web/README.md](KitGallery/Web/README.md).
 - **Android (Vulkan)**: Build and install the Vulkan-backed Android gallery from `KitGallery/Android/`. See [KitGallery/Android/README.md](KitGallery/Android/README.md).
+- **Windows (native Win32, D3D12)**: Build the native Win32 gallery with MSVC and CMake (`cmake -S . -B .build/win -G Ninja -DIPR_WEBGPU=ON`, then `cmake --build .build/win --target KitGalleryWin32`), or run `run_windows.bat`, which configures, builds and launches it. It pairs a Win32 host with IPR's WebGPU backend (Dawn over D3D12) and DirectWrite/Direct2D for text — no WebView or browser engine. See [KitGallery/Windows/README.md](KitGallery/Windows/README.md).
 
 ## Third-party components
 

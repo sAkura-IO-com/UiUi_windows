@@ -13,7 +13,26 @@
 #include <iostream>
 #include <limits>
 #include <stdexcept>
+#if defined(_WIN32)
+#include <process.h>
+#define getpid _getpid
+namespace {
+// The tests set UIUI_RESOURCES_PATH to native paths, which are wide on Windows.
+int setenv(const char *name, const std::filesystem::path::value_type *value, int) {
+    std::wstring key;
+    while (*name) {
+        key.push_back(static_cast<wchar_t>(*name++));
+    }
+    return _wputenv_s(key.c_str(), value);
+}
+
+void unsetenv(const char *name) {
+    _putenv_s(name, "");
+}
+} // namespace
+#else
 #include <unistd.h>
+#endif
 
 #ifndef UIUI_TESTS_EXPECT_SYSTEM_RESOURCES
 #define UIUI_TESTS_EXPECT_SYSTEM_RESOURCES 1

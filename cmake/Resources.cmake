@@ -138,6 +138,43 @@ if(UIUI_BUILD_SYSTEM_RESOURCES)
             VERBATIM)
         target_sources(UiUi PRIVATE "${UIUI_ANDROID_SYSTEM_RESOURCES_SOURCE}")
         target_compile_definitions(UiUi PRIVATE UIUI_ANDROID_SYSTEM_RESOURCES=1)
+    elseif(WIN32)
+        # Windows embeds the symbols referenced by UiUi and KitGallery directly into static storage,
+        # read through Platform/Win32/Resources/ResourceLocation.cpp.
+        set(UIUI_WIN32_SYMBOL_SCAN_DIRS
+            "${CMAKE_CURRENT_SOURCE_DIR}/Source"
+            "${CMAKE_CURRENT_SOURCE_DIR}/include"
+            "${CMAKE_CURRENT_SOURCE_DIR}/Platform/Win32"
+            "${CMAKE_CURRENT_SOURCE_DIR}/KitGallery/Windows"
+            "${CMAKE_CURRENT_SOURCE_DIR}/KitGallery/Darwin/KitGallery"
+            "${CMAKE_CURRENT_SOURCE_DIR}/KitGallery/Darwin/KitGalleryIOS/Gallery"
+        )
+        file(GLOB_RECURSE UIUI_WIN32_SYMBOL_SCAN_SOURCES CONFIGURE_DEPENDS
+            "${CMAKE_CURRENT_SOURCE_DIR}/Source/*.cpp"
+            "${CMAKE_CURRENT_SOURCE_DIR}/Source/*.h"
+            "${CMAKE_CURRENT_SOURCE_DIR}/include/*.h"
+            "${CMAKE_CURRENT_SOURCE_DIR}/Platform/Win32/*.cpp"
+            "${CMAKE_CURRENT_SOURCE_DIR}/Platform/Win32/*.h"
+            "${CMAKE_CURRENT_SOURCE_DIR}/KitGallery/Windows/*.cpp"
+            "${CMAKE_CURRENT_SOURCE_DIR}/KitGallery/Windows/*.h"
+            "${CMAKE_CURRENT_SOURCE_DIR}/KitGallery/Darwin/KitGallery/*.cpp"
+            "${CMAKE_CURRENT_SOURCE_DIR}/KitGallery/Darwin/KitGallery/*.h"
+            "${CMAKE_CURRENT_SOURCE_DIR}/KitGallery/Darwin/KitGalleryIOS/Gallery/*.cpp"
+            "${CMAKE_CURRENT_SOURCE_DIR}/KitGallery/Darwin/KitGalleryIOS/Gallery/*.h"
+        )
+        set(UIUI_WIN32_SYSTEM_RESOURCES_SOURCE "${CMAKE_CURRENT_BINARY_DIR}/Resources/Win32SystemResources.cpp")
+        add_custom_command(OUTPUT "${UIUI_WIN32_SYSTEM_RESOURCES_SOURCE}"
+            COMMAND "${Python3_EXECUTABLE}" "${UIUI_RESOURCE_COMPILER}" "${UIUI_SYSTEM_RESOURCE_MANIFEST}"
+                --symbols "${UIUI_SYSTEM_SYMBOLS}"
+                --weights regular,medium,semibold
+                --referenced-by ${UIUI_WIN32_SYMBOL_SCAN_DIRS}
+                --symbol win32SystemResourceArchive
+                --embed "${UIUI_WIN32_SYSTEM_RESOURCES_SOURCE}"
+            DEPENDS "${UIUI_SYSTEM_RESOURCE_MANIFEST}" ${UIUI_SYSTEM_RESOURCE_INPUTS}
+                ${UIUI_WIN32_SYMBOL_SCAN_SOURCES} "${UIUI_RESOURCE_COMPILER}"
+            VERBATIM)
+        target_sources(UiUi PRIVATE "${UIUI_WIN32_SYSTEM_RESOURCES_SOURCE}")
+        target_compile_definitions(UiUi PRIVATE UIUI_WIN32_SYSTEM_RESOURCES=1)
     endif()
 else()
     # A stale archive from an earlier configuration would otherwise still be found.

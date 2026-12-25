@@ -38,6 +38,15 @@ elseif(EMSCRIPTEN)
         $<$<NOT:$<CONFIG:Debug>>:-fvisibility=hidden>)
     target_link_options(Typeset PUBLIC -fwasm-exceptions
         $<$<NOT:$<CONFIG:Debug>>:-flto>)
+elseif(WIN32)
+    # The Windows text engine, through DirectWrite, Direct2D and WIC.
+    target_sources(Typeset PRIVATE
+        Platform/Windows/Font.cpp
+        Platform/Windows/TextLayout.cpp
+        Platform/Windows/WinText.cpp
+    )
+    target_link_libraries(Typeset PRIVATE dwrite d2d1 windowscodecs ole32)
+    target_compile_definitions(Typeset PRIVATE _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 else()
     target_sources(Typeset PRIVATE
         Platform/Unsupported/Font.cpp

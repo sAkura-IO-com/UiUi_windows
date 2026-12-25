@@ -4,7 +4,31 @@
 cmake_minimum_required(VERSION 3.20)
 project(UiUi VERSION 0.1.0 LANGUAGES CXX)
 
+# MSVC: sources are UTF-8 and the portable core (UiUi and IPR) uses the standard math constants.
+if(MSVC)
+    add_compile_options(/utf-8)
+    add_compile_definitions(_USE_MATH_DEFINES)
+endif()
+
 set(UIUI_IPR_DEFAULT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/External/IPR")
+# Windows native builds (cmake/Win32.cmake) render through IPR's WebGPU backend, which links Dawn's
+# native package. Fetch IPR's pinned Dawn release into External/Dawn when it is missing, as the
+# browser build fetches Emscripten.
+if(WIN32 AND NOT EMSCRIPTEN AND NOT ANDROID AND IPR_WEBGPU AND NOT EXISTS
+    "${CMAKE_CURRENT_SOURCE_DIR}/External/IPR/External/Dawn/lib/cmake/Dawn/DawnConfig.cmake")
+    find_package(Python3 COMPONENTS Interpreter)
+    if(Python3_Interpreter_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/External/IPR/Scripts/fetch-dawn.py")
+        message(STATUS "Fetching Dawn (IPR's pinned release) into External/Dawn...")
+        execute_process(
+            COMMAND "${Python3_EXECUTABLE}" Scripts/fetch-dawn.py
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/External/IPR"
+            RESULT_VARIABLE UIUI_FETCH_DAWN_RESULT
+        )
+        if(NOT UIUI_FETCH_DAWN_RESULT EQUAL 0)
+            message(FATAL_ERROR "Failed to fetch Dawn: run `python Scripts/fetch-dawn.py` in External/IPR")
+        endif()
+    endif()
+endif()
 set(UIUI_IPR_SOURCE_DIR "${UIUI_IPR_DEFAULT_DIR}" CACHE PATH
     "IPR source checkout (defaults to External/IPR, fetched automatically)")
 set(UIUI_IPR_GIT_REPOSITORY "https://github.com/ktiays/IPR.git" CACHE STRING
@@ -331,6 +355,17 @@ elseif(EMSCRIPTEN)
     set_source_files_properties(Platform/Web/Images/ImageDecoder.cpp PROPERTIES
         INCLUDE_DIRECTORIES "${EMSCRIPTEN_ROOT_PATH}/third_party"
         COMPILE_OPTIONS "$<$<NOT:$<CONFIG:Debug>>:-O2>")
+elseif(WIN32)
+    # The Windows host (cmake/Win32.cmake): images decoded by WIC, vector glyphs rasterized in
+    # software, resources registered by the application or embedded in static storage.
+    target_sources(UiUi PRIVATE
+        Platform/Win32/Application/DefaultWritingDirection.cpp
+        Platform/Win32/Images/ImageDecoder.cpp
+        Platform/Win32/Images/PathRasterizer.cpp
+        Platform/Win32/Resources/ResourceLocation.cpp
+    )
+    target_link_libraries(UiUi PRIVATE windowscodecs ole32)
+    target_compile_definitions(UiUi PRIVATE _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 else()
     target_sources(UiUi PRIVATE
         Source/Application/Internal/UnsupportedDefaultWritingDirection.cpp
@@ -518,6 +553,21 @@ if(UIUI_BUILD_WEB)
         message(FATAL_ERROR "The web host requires Emscripten; build it with script/web/build.py")
     endif()
     include(cmake/Web.cmake)
+endif()
+
+set(UIUI_WIN32_DEFAULT OFF)
+if(WIN32 AND NOT EMSCRIPTEN AND NOT ANDROID)
+    set(UIUI_WIN32_DEFAULT ON)
+endif()
+option(UIUI_BUILD_WIN32 "Build the Win32 host and KitGallery for Windows" ${UIUI_WIN32_DEFAULT})
+if(UIUI_BUILD_WIN32)
+    if(NOT WIN32 OR EMSCRIPTEN)
+        message(FATAL_ERROR "The Win32 host requires a native Windows build")
+    endif()
+    if(NOT TARGET IPRWebGPU)
+        message(FATAL_ERROR "The Win32 host requires IPR's WebGPU backend: configure with -DIPR_WEBGPU=ON")
+    endif()
+    include(cmake/Win32.cmake)
 endif()
 
 option(UIUI_BUILD_UIKIT "Build the iOS host and shared gallery scenes" OFF)
