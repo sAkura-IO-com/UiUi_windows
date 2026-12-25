@@ -87,8 +87,9 @@ set_target_properties(KitGalleryWin32 PROPERTIES
     CXX_EXTENSIONS OFF
 )
 
-# Dawn loads its D3D shader compilers (dxcompiler.dll and d3dcompiler_47.dll, plus dxil.dll for
-# signing) from beside the executable. Copy them from the Windows SDK's D3D redistributable.
+# Dawn's D3D12 backend loads its shader compiler (dxcompiler.dll) from beside the executable. Copy it
+# from the Windows SDK's D3D redistributable. (d3dcompiler_47.dll, Dawn's FXC fallback, is part of
+# Windows 10/11 and does not need to ship; dxil.dll is not needed either.)
 set(UIUI_WIN32_D3D_REDIST_DIR "${WindowsSdkDir}Redist/D3D/x64")
 if(NOT EXISTS "${UIUI_WIN32_D3D_REDIST_DIR}/dxcompiler.dll" AND DEFINED ENV{WindowsSdkDir})
     set(UIUI_WIN32_D3D_REDIST_DIR "$ENV{WindowsSdkDir}Redist/D3D/x64")
@@ -108,17 +109,9 @@ if(EXISTS "${UIUI_WIN32_D3D_REDIST_DIR}/dxcompiler.dll")
     add_custom_command(TARGET KitGalleryWin32 POST_BUILD
         COMMAND "${CMAKE_COMMAND}" -E copy_if_different
             "${UIUI_WIN32_D3D_REDIST_DIR}/dxcompiler.dll" "$<TARGET_FILE_DIR:KitGalleryWin32>"
-        COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-            "${UIUI_WIN32_D3D_REDIST_DIR}/d3dcompiler_47.dll" "$<TARGET_FILE_DIR:KitGalleryWin32>"
         VERBATIM)
-    if(EXISTS "${UIUI_WIN32_D3D_REDIST_DIR}/dxil.dll")
-        add_custom_command(TARGET KitGalleryWin32 POST_BUILD
-            COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-                "${UIUI_WIN32_D3D_REDIST_DIR}/dxil.dll" "$<TARGET_FILE_DIR:KitGalleryWin32>"
-            VERBATIM)
-    endif()
 else()
     message(WARNING
-        "dxcompiler.dll was not found in the Windows SDK's Redist/D3D/x64 directory; copy it (and "
-        "d3dcompiler_47.dll) beside KitGallery.exe or Dawn's D3D12 backend cannot create a device.")
+        "dxcompiler.dll was not found in the Windows SDK's Redist/D3D/x64 directory; copy it beside "
+        "KitGallery.exe or Dawn's D3D12 backend cannot compile its shaders.")
 endif()

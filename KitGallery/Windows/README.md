@@ -48,9 +48,13 @@ cmake --build .build/win --target KitGalleryWin32
 Or simply double-click `run_windows.bat` in the repository root: it locates Visual Studio's
 `vcvars64.bat`, configures and builds when needed, and launches the gallery.
 
-The build copies `dxcompiler.dll`, `d3dcompiler_47.dll` and `dxil.dll` from the Windows SDK's
-`Redist\D3D\x64` directory beside `KitGallery.exe`; Dawn loads them from there when it compiles
-shaders for D3D12.
+The build copies `dxcompiler.dll` from the Windows SDK's `Redist\D3D\x64` directory beside
+`KitGallery.exe`; it is the one external file the D3D12 renderer needs — Dawn loads it from there to
+compile its shaders. `d3dcompiler_47.dll` (Dawn's FXC fallback) is part of Windows 10/11 and needs
+no copying, and `dxil.dll` is not required. `KitGallery.exe` links the MSVC runtime dynamically
+(`/MD`): Visual Studio installs it system-wide; to run on a machine without the VC++ Redistributable,
+ship `msvcp140.dll`, `msvcp140_atomic_wait.dll`, `vcruntime140.dll` and `vcruntime140_1.dll`
+beside the executable.
 
 ### Command-line options
 
